@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Diet">
+<title>Diet</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0f1115; --panel: #181b22; --panel2: #222630; --line: #2a2f39;
+    --text: #f2f3f5; --muted: #9aa0ab; --go: #3ddc84; --blue: #338ced; --orange: #e76624;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.4; }
+  .wrap { max-width: 1040px; margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom)); }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 17px; margin: 0; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .card { background: var(--panel); border-radius: 18px; padding: 16px; min-width: 0; }
+  .stack { display: grid; gap: 12px; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+
+  button, input { font: inherit; color: var(--text); }
+  button { border: 0; background: var(--panel2); border-radius: 12px; padding: 10px 14px; min-height: 44px;
+    cursor: pointer; touch-action: manipulation; font-weight: 600; }
+  button:active { transform: scale(.97); }
+  button.primary { background: var(--go); color: #0f1115; }
+  button.danger { color: #ff8f8f; }
+  :focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+  input { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 44px; width: 100%; min-width: 0; }
+  label { font-size: 14px; color: var(--muted); display: block; }
+  label input { margin-top: 4px; }
+
+  .weigh { text-align: center; }
+  .dial { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0 12px; }
+  .dial button { width: 58px; height: 58px; border-radius: 50%; font-size: 28px; padding: 0; flex: none; }
+  .dial input { width: 190px; border: 0; background: none; text-align: center; font-weight: 700;
+    font-size: 60px; line-height: 1; padding: 0; font-variant-numeric: tabular-nums; }
+  .weigh .row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; max-width: 420px; margin: 0 auto; }
+  #saved { min-height: 20px; margin-top: 8px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .tile { background: var(--panel); border-radius: 18px; padding: 14px; grid-column: span 2; min-width: 0; }
+  .tile.half { grid-column: span 3; }
+  .tile .k { font-size: 14px; color: var(--muted); }
+  .tile .v { font-size: 26px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
+  .tile.half .v { font-size: 36px; }
+  .tile .v small { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .tile .s { font-size: 13px; color: var(--muted); }
+
+  .seg { display: flex; background: var(--panel2); border-radius: 12px; }
+  .seg button { background: none; min-height: 40px; padding: 6px 12px; font-size: 14px; color: var(--muted); }
+  .seg button[aria-pressed=true] { background: #363c49; color: var(--text); }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; touch-action: pan-y; }
+  .chart text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chart text.val { fill: var(--text); font-weight: 600; }
+  .grid { stroke: var(--line); stroke-width: 1; }
+  .tip { position: absolute; top: 0; pointer-events: none; background: #363c49; border-radius: 10px; padding: 8px 10px;
+    font-size: 13px; white-space: nowrap; display: none; }
+  .tip b { display: block; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .empty { color: var(--muted); padding: 26px 8px; text-align: center; font-size: 15px; }
+
+  .macros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .macros div { background: var(--panel2); border-radius: 12px; padding: 10px; min-width: 0; }
+  .macros span { font-size: 13px; color: var(--muted); display: block; }
+  .macros b { font-size: 19px; }
+  .fields { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: right; font-size: 13px; color: var(--muted); font-weight: 600; padding: 6px 4px; }
+  td { text-align: right; padding: 4px; border-top: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; white-space: nowrap; }
+  td button { background: none; padding: 0 6px; font-size: 14px; color: var(--muted); }
+  tr.old td { color: var(--muted); }
+
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 20px;
+    width: min(620px, calc(100vw - 24px)); max-height: 88dvh; padding: 18px; overflow: auto; }
+  dialog::backdrop { background: rgba(0,0,0,.65); }
+  dialog section { border-top: 1px solid var(--line); padding: 16px 0; display: grid; gap: 10px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  ol { margin: 0; padding-left: 22px; } li { margin: 7px 0; }
+  code { background: var(--panel2); padding: 1px 5px; border-radius: 5px; font-size: 14px; overflow-wrap: anywhere; }
+  summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+  @media (max-width: 480px) {
+    .tile { padding: 14px 12px; } .tile:not(.half) .v { font-size: 22px; }
+    td { font-size: 15px; }
+  }
+  @media (min-width: 820px) {
+    .tile { grid-column: span 1; } .tile.half { grid-column: span 1; } .tile.half .v { font-size: 26px; }
+    .tiles { grid-template-columns: repeat(5, 1fr); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Diet</h1><p class="muted" id="status" role="status"></p></div>
+    <button id="openSettings">Settings</button>
+  </header>
+
+  <div class="stack">
+    <form class="card weigh" id="weighForm" novalidate>
+      <h2 id="weighTitle">Today’s weight</h2>
+      <div class="dial">
+        <button type="button" id="minus" aria-label="Down 0.2 pounds">−</button>
+        <input id="w" type="text" inputmode="decimal" autocomplete="off" placeholder="0.0" aria-label="Weight in pounds">
+        <button type="button" id="plus" aria-label="Up 0.2 pounds">+</button>
+      </div>
+      <div class="row">
+        <input id="wd" type="date" aria-label="Date of weigh-in">
+        <button class="primary">Save weight</button>
+      </div>
+      <p class="muted" id="saved" role="status"></p>
+    </form>
+
+    <div class="tiles" id="tiles"></div>
+
+    <section class="card">
+      <div class="head"><h2>Weight</h2>
+        <div class="seg" id="range"><button data-v="30">30 days</button><button data-v="90">90 days</button><button data-v="0">All</button></div>
+      </div>
+      <div class="legend"><span><i style="width:8px;height:8px;border-radius:50%;background:var(--blue)"></i>Weigh-in</span>
+        <span><i style="width:18px;height:2px;background:var(--orange)"></i>7-day average</span></div>
+      <div class="chart" id="cWeight"></div>
+    </section>
+
+    <div class="stack two">
+      <section class="card">
+        <div class="head"><h2>Pounds lost</h2>
+          <div class="seg" id="period"><button data-v="week">By week</button><button data-v="month">By month</button></div></div>
+        <div class="chart" id="cLoss"></div>
+      </section>
+      <section class="card">
+        <div class="head"><h2>Calories and macros</h2><button id="openMacros">Add by hand</button></div>
+        <div id="macroSummary"></div>
+        <div class="chart" id="cCal"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="head"><h2>History</h2></div>
+      <div id="history"></div>
+    </section>
+  </div>
+</div>
+
+<dialog id="dMacros"><form id="macroForm" novalidate>
+  <h2>Calories and macros</h2>
+  <div class="fields">
+    <label style="grid-column:span 2">Date<input id="md" type="date"></label>
+    <label>Calories<input id="mCal" inputmode="decimal"></label><label>Protein (g)<input id="mP" inputmode="decimal"></label>
+    <label>Carbs (g)<input id="mC" inputmode="decimal"></label><label>Fat (g)<input id="mF" inputmode="decimal"></label>
+  </div>
+  <div class="btns"><button class="primary">Save</button><button type="button" data-close>Cancel</button></div>
+</form></dialog>
+
+<dialog id="dSettings">
+  <div class="head"><h2>Settings</h2><button data-close>Done</button></div>
+
+  <section>
+    <h2>Goal weight</h2>
+    <label>Pounds (leave blank for none)<input id="goal" inputmode="decimal"></label>
+  </section>
+
+  <section>
+    <h2>Reset the averages</h2>
+    <p class="muted" id="startInfo"></p>
+    <label>Count from the first weigh-in on or after<input id="startDate" type="date"></label>
+    <div class="btns"><button id="doReset" class="primary">Reset to this date</button><button id="undoReset">Count from the very first weigh-in</button></div>
+    <p class="muted">Older weigh-ins stay in your history.</p>
+  </section>
+
+  <section>
+    <h2>Private storage and sync</h2>
+    <p class="muted" id="syncInfo"></p>
+    <div id="connected" class="btns"><button id="shareLink">Get link for another device</button><button id="disconnect">Disconnect this device</button></div>
+    <details id="setupSync"><summary>Set up Google Sheet storage (once, on a computer)</summary>
+      <ol>
+        <li>Create a blank Google Sheet and name it something like “Diet data”.</li>
+        <li>In the sheet, open <b>Extensions › Apps Script</b>. Delete what’s there.</li>
+        <li><button id="copyScript" type="button">Copy the script</button><br>Paste it in and save.</li>
+        <li>Choose <b>Deploy › New deployment</b>, click the gear and pick <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then Deploy.</li>
+        <li>Google asks you to authorize it. It’s your own script, so on the “not verified” screen choose <b>Advanced</b> and continue.</li>
+        <li>Copy the <b>Web app URL</b> and paste it below.</li>
+      </ol>
+      <p class="muted">“Anyone” means anyone who has that long URL, so treat it like a password. The sheet itself stays private.</p>
+    </details>
+    <label>Web app URL<input id="syncUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <div class="btns"><button id="connect" class="primary">Connect</button></div>
+    <p class="muted" id="connectMsg" role="status"></p>
+  </section>
+
+  <section>
+    <h2>MyFitnessPal macros (iPhone)</h2>
+    <p class="muted">MyFitnessPal puts your food totals in Apple Health. A Shortcut sends them here. Set up storage above first.</p>
+    <details><summary>Set it up on your iPhone</summary>
+      <ol>
+        <li>In MyFitnessPal, find <b>Apple Health</b> under Apps &amp; Devices and allow it to write all nutrition data. Log a food, then check that it shows in Health under <b>Nutrition</b>.</li>
+        <li>In <b>Shortcuts</b>, make a new shortcut named “Send macros”. Add <b>Find Health Samples</b>: Type is <b>Dietary Energy</b>, Start Date <b>is today</b>.</li>
+        <li>Add <b>Calculate Statistics</b>: <b>Sum</b> of those Health Samples.</li>
+        <li>Repeat those two actions for <b>Protein</b>, <b>Carbohydrates</b> and <b>Total Fat</b>.</li>
+        <li>Add <b>Get Contents of URL</b> with your Web app URL. Method <b>POST</b>, Request Body <b>JSON</b>. Add four Text fields named <code>calories</code>, <code>protein</code>, <code>carbs</code> and <code>fat</code>, each set to its matching Sum.<br><button id="copyUrl" type="button">Copy my URL</button></li>
+        <li>Run it once and allow access. Then pull up this page and check the numbers.</li>
+        <li>Under <b>Automation</b>, add one: <b>App › MyFitnessPal › Is Closed › Run Immediately</b>, and choose “Send macros”.</li>
+      </ol>
+      <p class="muted">Each run replaces today’s totals, so running it often is fine. If you see double numbers, another app is also writing food to Health. Add a Source filter for MyFitnessPal.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>Erase</h2>
+    <div class="btns"><button id="erase" class="danger">Erase all weights and macros</button></div>
+  </section>
+</dialog>
+
+<script type="text/plain" id="gs">// Storage for natetigner.com/diet. Paste into Extensions > Apps Script in a private Google Sheet.
+const TABS = {
+  Weight: ['Date', 'Weight'],
+  Macros: ['Date', 'Calories', 'Protein', 'Carbs', 'Fat'],
+  Settings: ['Key', 'Value']
+};
+
+function tab(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange('A:A').setNumberFormat('@');
+    if (name === 'Settings') sh.getRange('B:B').setNumberFormat('@');
+    sh.appendRow(TABS[name]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function keyOf(v) {
+  const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  return v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v);
+}
+
+function rows(name) {
+  return tab(name).getDataRange().getValues().slice(1);
+}
+
+function put(name, key, values) {
+  const sh = tab(name);
+  const i = rows(name).findIndex(r => keyOf(r[0]) === key);
+  if (values === null) { if (i >= 0) sh.deleteRow(i + 2); return; }
+  const row = [key].concat(values);
+  sh.getRange(i >= 0 ? i + 2 : sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
+}
+
+function num(v) {
+  const n = parseFloat(String(v === undefined || v === null ? '' : v).replace(/,/g, ''));
+  return isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : 0;
+}
+
+function isDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); }
+
+function apply(op) {
+  if (op.op === 'weight' && isDate(op.date)) put('Weight', op.date, op.value === null ? null : [num(op.value)]);
+  if (op.op === 'macros' && isDate(op.date)) {
+    put('Macros', op.date, op.value === null ? null : [op.value.cal, op.value.p, op.value.c, op.value.f].map(num));
+  }
+  if (op.op === 'setting' && (op.key === 'start' || op.key === 'goal')) {
+    put('Settings', op.key, op.value === null ? null : [String(op.value)]);
+  }
+  if (op.op === 'clear') {
+    Object.keys(TABS).forEach(n => {
+      const sh = tab(n), last = sh.getLastRow();
+      if (last > 1) sh.getRange(2, 1, last - 1, TABS[n].length).clearContent();
+    });
+  }
+}
+
+function state() {
+  const out = { weights: {}, macros: {}, settings: {} };
+  rows('Weight').forEach(r => { if (isDate(keyOf(r[0])) && num(r[1])) out.weights[keyOf(r[0])] = num(r[1]); });
+  rows('Macros').forEach(r => {
+    if (isDate(keyOf(r[0]))) out.macros[keyOf(r[0])] = { cal: num(r[1]), p: num(r[2]), c: num(r[3]), f: num(r[4]) };
+  });
+  rows('Settings').forEach(r => { if (r[0]) out.settings[r[0]] = keyOf(r[1]); });
+  return out;
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let out;
+  try {
+    const b = JSON.parse(e.postData.contents || '{}');
+    if (b.ops) {
+      b.ops.forEach(apply);
+      out = { ok: true, state: state() };
+    } else {
+      // From the iPhone Shortcut: totals for today, and optionally a weight.
+      const tz = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+      const date = isDate(b.date) ? b.date : Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+      const m = [b.calories, b.protein, b.carbs, b.fat].map(num);
+      if (m.some(n => n > 0)) put('Macros', date, m);
+      if (num(b.weight)) put('Weight', date, [num(b.weight)]);
+      out = { ok: true, date: date, calories: m[0], protein: m[1], carbs: m[2], fat: m[3] };
+    }
+    SpreadsheetApp.flush();
+  } catch (err) {
+    out = { ok: false, error: String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet() {
+  return ContentService.createTextOutput('Diet storage is running. Paste this page\'s web app URL into Settings at natetigner.com/diet');
+}
+</script>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const DAY = 864e5, KEY = "diet.v1";
+  const URL_RE = /^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+  const pad = n => String(n).padStart(2, "0");
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const dn = s => Math.round(Date.parse(s + "T00:00:00Z") / DAY);           // date string -> day number
+  const ds = n => new Date(n * DAY).toISOString().slice(0, 10);
+  const fmt = (s, o = { month: "short", day: "numeric" }) => new Date(s + "T00:00:00Z").toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
+  const long = s => fmt(s, { month: "short", day: "numeric", year: "numeric" });
+  const r1 = n => (Math.round(n * 10) / 10 || 0).toFixed(1);
+  const parse = s => { const n = parseFloat(String(s).replace(/,/g, "")); return isFinite(n) ? n : NaN; };
+  const signed = (n, d = 1) => { const t = Math.abs(n).toFixed(d); return +t === 0 ? t : (n < 0 ? "+" : "−") + t; }; // n is pounds LOST
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+  // ---------- data ----------
+  const blank = () => ({ weights: {}, macros: {}, settings: {} });
+  let db = blank(), outbox = [], url = "", view = { range: "0", period: "week" };
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { db = s.db || db; outbox = s.outbox || []; url = s.url || ""; view = s.view || view; } } catch (e) {}
+  let storageOk = true;
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify({ db, outbox, url, view })); storageOk = true; } catch (e) { storageOk = false; } }
+
+  function applyOp(d, op) {
+    const set = (o, k) => { if (op.value === null) delete o[k]; else o[k] = op.value; };
+    if (op.op === "weight") set(d.weights, op.date);
+    if (op.op === "macros") set(d.macros, op.date);
+    if (op.op === "setting") set(d.settings, op.key);
+    if (op.op === "clear") { d.weights = {}; d.macros = {}; d.settings = {}; }
+  }
+  function commit(op) { applyOp(db, op); if (url) outbox.push(op); persist(); render(); sync(); }
+
+  let busy = false, again = false, syncErr = "";
+  async function call(u, ops) {
+    // text/plain keeps this a simple request, which Apps Script needs
+    const res = await fetch(u, { method: "POST", body: JSON.stringify({ ops }), headers: { "Content-Type": "text/plain" } });
+    const j = await res.json();
+    if (!j.ok || !j.state) throw new Error(j.error || "Unexpected reply");
+    return j.state;
+  }
+  async function sync() {
+    if (!url) return status();
+    if (busy) { again = true; return; }
+    busy = true; status();
+    const u = url, n = outbox.length;
+    try {
+      const st = await call(u, outbox.slice(0, n));
+      if (u === url) { outbox = outbox.slice(n); outbox.forEach(op => applyOp(st, op)); db = st; syncErr = ""; persist(); render(); }
+    } catch (e) { syncErr = "x"; }
+    busy = false; status();
+    if (again) { again = false; sync(); }
+  }
+  function status() {
+    $("status").textContent = !storageOk ? "This browser is blocking storage, so entries won’t be kept"
+      : !url ? "Saved on this device only"
+      : busy ? "Syncing…"
+      : syncErr ? (outbox.length ? `Couldn’t sync. ${plural(outbox.length, "change")} waiting` : "Couldn’t sync. Showing saved data")
+      : "Synced";
+  }
+  async function connect(raw) {
+    const u = String(raw).trim();
+    if (!URL_RE.test(u)) return "That isn’t a web app URL. It starts with https://script.google.com/ and ends in /exec.";
+    const mine = [];
+    for (const [date, value] of Object.entries(db.weights)) mine.push({ op: "weight", date, value });
+    for (const [date, value] of Object.entries(db.macros)) mine.push({ op: "macros", date, value });
+    for (const [key, value] of Object.entries(db.settings)) mine.push({ op: "setting", key, value });
+    try { db = await call(u, u === url ? outbox : mine); }
+    catch (e) { return "Couldn’t reach that sheet. Check that the deployment’s access is set to Anyone, then try again."; }
+    url = u; outbox = []; syncErr = ""; persist(); markUrl(); render();
+    return "";
+  }
+  // Keeping the link in the address bar means "Add to Home Screen" stays connected
+  const deviceLink = () => location.origin + location.pathname + "#connect=" + encodeURIComponent(url);
+  const markUrl = () => history.replaceState(null, "", url ? deviceLink() : location.pathname);
+
+  // ---------- stats ----------
+  const allWeights = () => Object.keys(db.weights).sort().map(d => ({ d, n: dn(d), w: +db.weights[d] }));
+  function current() { const s = db.settings.start; return allWeights().filter(p => !s || p.d >= s); }
+  function withAvg(ps) {
+    return ps.map((p, i) => { let s = 0, c = 0; for (let j = i; j >= 0 && ps[j].n > p.n - 7; j--) { s += ps[j].w; c++; } return { ...p, avg: s / c }; });
+  }
+
+  function renderTiles(ps) {
+    const a = ps[0], b = ps[ps.length - 1], days = a ? b.n - a.n : 0, lost = a ? a.w - b.w : 0, per = days ? lost / days : null;
+    const goal = parse(db.settings.goal);
+    const T = (k, v, s, half) => `<div class="tile${half ? " half" : ""}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+    const lb = (x, d) => x === null ? "–" : `${signed(x, d)} <small>lb</small>`;
+    let goalTxt = a ? `Started at ${r1(a.w)}` : "No weigh-ins yet";
+    if (a && goal > 0) goalTxt = b.w <= goal ? `Goal of ${r1(goal)} reached` : `${r1(b.w - goal)} lb to goal of ${r1(goal)}`;
+    $("tiles").innerHTML =
+      T("Current", b ? `${r1(b.w)} <small>lb</small>` : "–", goalTxt, 1) +
+      T("Total change", a ? lb(-0 + lost) : "–", a ? (days ? `${plural(days, "day")} since ${fmt(a.d)}` : `Since ${fmt(a.d)}`) : "Since first weigh-in", 1) +
+      T("Per day", lb(per, 2), "average") +
+      T("Per week", lb(per === null ? null : per * 7, 1), days && days < 7 ? "at this pace" : "average") +
+      T("Per month", lb(per === null ? null : per * 30.4375, 1), days && days < 30 ? "at this pace" : "average");
+  }
+
+  // ---------- charts ----------
+  const NS = "http://www.w3.org/2000/svg";
+  function ticks(lo, hi, n) {
+    const raw = (hi - lo) / n || 1, m = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 5, 10].map(x => x * m).find(x => x >= raw), out = [];
+    for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(6));
+    return out;
+  }
+  function frame(el, h, label) {
+    const w = Math.max(260, el.clientWidth);
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="img" aria-label="${label}"></svg><div class="tip"></div>`;
+    const svg = el.firstChild, tip = el.lastChild;
+    return { w, h, svg, tip,
+      show(x, html) { tip.innerHTML = html; tip.style.display = "block"; tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, x - tip.offsetWidth / 2)) + "px"; },
+      hide() { tip.style.display = "none"; } };
+  }
+  function hover(f, xs, on, off) {
+    const mv = e => { const r = f.svg.getBoundingClientRect(), x = (e.clientX - r.left) * f.w / r.width; let k = 0;
+      xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(xs[k] - x)) k = i; }); on(k); };
+    f.svg.addEventListener("pointermove", mv); f.svg.addEventListener("pointerdown", mv);
+    f.svg.addEventListener("pointerleave", () => { off(); f.hide(); });
+  }
+  const empty = (el, t) => { el.innerHTML = `<div class="empty">${t}</div>`; };
+
+  function chartWeight(ps) {
+    const el = $("cWeight"), rng = +view.range; let pts = withAvg(ps);
+    if (rng && pts.length) { const cut = dn(today()) - rng; pts = pts.filter(p => p.n > cut); }
+    if (!pts.length) return empty(el, ps.length ? "No weigh-ins in this range." : "Save your first weight to start the chart.");
+    const f = frame(el, 260, "Weight over time"), L = 40, R = 14, T = 14, B = 26;
+    const goal = parse(db.settings.goal), vals = pts.flatMap(p => [p.w, p.avg]);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    const showGoal = goal > 0 && goal < hi && lo - goal < Math.max(15, (hi - lo) * 1.5);
+    if (showGoal) lo = Math.min(lo, goal);
+    const p0 = Math.max(1, (hi - lo) * .1); lo -= p0; hi += p0;
+    const n0 = pts[0].n, n1 = Math.max(pts[pts.length - 1].n, n0 + 1);
+    const X = n => pts.length === 1 ? (L + f.w - R) / 2 : L + 6 + (n - n0) / (n1 - n0) * (f.w - L - R - 12), Y = v => T + (hi - v) / (hi - lo) * (f.h - T - B);
+    let s = ticks(lo, hi, 4).map(v => `<line class="grid" x1="${L}" x2="${f.w - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+    const nx = pts.length === 1 ? 1 : Math.min(n1 - n0 + 1, Math.max(2, Math.floor(f.w / 95))), seen = new Set();
+    for (let i = 0; i < nx; i++) { const n = nx === 1 ? n0 : Math.round(n0 + i * (n1 - n0) / (nx - 1)); if (seen.has(n)) continue; seen.add(n);
+      s += `<text x="${X(n)}" y="${f.h - 6}" text-anchor="${nx === 1 ? "middle" : i === 0 ? "start" : i === nx - 1 ? "end" : "middle"}">${fmt(ds(n))}</text>`; }
+    if (showGoal) s += `<line x1="${L}" x2="${f.w - R}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="${f.w - R}" y="${Y(goal) - 6}" text-anchor="end">Goal ${r1(goal)}</text>`;
+    const rad = pts.length > 120 ? 2 : pts.length > 45 ? 3 : 4;
+    s += pts.map(p => `<circle cx="${X(p.n)}" cy="${Y(p.w)}" r="${rad}" fill="var(--blue)"/>`).join("");
+    s += `<polyline fill="none" stroke="var(--orange)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p => X(p.n) + "," + Y(p.avg)).join(" ")}"/>`;
+    s += `<g id="cross" style="display:none"><line y1="${T}" y2="${f.h - B}" stroke="var(--muted)"/><circle r="6" fill="var(--blue)" stroke="var(--panel)" stroke-width="2"/></g>`;
+    f.svg.innerHTML = s;
+    const c = f.svg.querySelector("#cross");
+    hover(f, pts.map(p => X(p.n)), i => { const p = pts[i], x = X(p.n); c.style.display = "";
+      c.firstChild.setAttribute("x1", x); c.firstChild.setAttribute("x2", x); c.lastChild.setAttribute("cx", x); c.lastChild.setAttribute("cy", Y(p.w));
+      f.show(x, `<b>${r1(p.w)} lb</b>${long(p.d)}<br>7-day average ${r1(p.avg)}`); }, () => c.style.display = "none");
+  }
+
+  function bars(el, items, o) {
+    const f = frame(el, 210, o.label), L = 46, R = 18, T = 20, B = 26;
+    let lo = Math.min(0, ...items.map(i => i.v)), hi = Math.max(0, ...items.map(i => i.v)); if (hi === lo) hi = 1;
+    const p = (hi - lo) * .08; if (lo < 0) lo -= p; if (hi > 0) hi += p;
+    const slot = (f.w - L - R) / Math.max(items.length, 4), bw = Math.max(2, Math.min(28, slot - 2)), Y = v => T + (hi - v) / (hi - lo) * (f.h - T - B), X = i => L + slot * (i + .5), y0 = Y(0);
+    let s = ticks(lo, hi, 4).map(v => `<line class="grid" x1="${L}" x2="${f.w - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toLocaleString()}</text>`).join("");
+    const every = Math.ceil(items.length * o.tickW / (f.w - L - R));
+    items.forEach((it, i) => { const y = Y(it.v), h = Math.abs(y - y0), r = Math.min(4, bw / 2, h), x = X(i) - bw / 2, k = it.v >= 0 ? 1 : -1;
+      if (h > .2) s += `<path class="b" fill="${it.v >= 0 ? "var(--blue)" : "var(--orange)"}" d="M${x} ${y0}V${y + k * r}Q${x} ${y} ${x + r} ${y}H${x + bw - r}Q${x + bw} ${y} ${x + bw} ${y + k * r}V${y0}Z"/>`;
+      if (o.values && slot > 34) s += `<text class="val" x="${X(i)}" y="${it.v >= 0 ? y - 6 : y + 15}" text-anchor="middle">${o.val(it.v)}</text>`;
+      if ((items.length - 1 - i) % every === 0) s += `<text x="${X(i)}" y="${f.h - 6}" text-anchor="middle">${it.x}</text>`; });
+    f.svg.innerHTML = s;
+    hover(f, items.map((_, i) => X(i)), i => f.show(X(i), items[i].tip), () => {});
+  }
+
+  function chartLoss(ps) {
+    const el = $("cLoss"), wk = view.period === "week";
+    if (ps.length < 2) return empty(el, "Shows up after your second weigh-in.");
+    // Each period: last weigh-in of the previous period minus last weigh-in of this one
+    const a = ps[0], id = p => wk ? Math.max(0, Math.ceil((p.n - a.n) / 7) - 1) : +p.d.slice(0, 4) * 12 + +p.d.slice(5, 7) - 1;
+    const last = new Map(); ps.slice(1).forEach(p => last.set(id(p), p));
+    let prev = a; const items = [];
+    for (const [k, p] of last) {
+      const v = prev.w - p.w, name = wk ? `Week ${k + 1}` : fmt(p.d, { month: "short", year: "numeric" });
+      items.push({ v, x: wk ? String(k + 1) : fmt(p.d, { month: "short" }), tip: `<b>${name}: ${v >= 0 ? r1(v) + " lb lost" : r1(-v) + " lb gained"}</b>${fmt(prev.d)} to ${fmt(p.d)}` });
+      prev = p;
+    }
+    bars(el, items.slice(-26), { label: `Pounds lost by ${view.period}`, values: true, val: v => r1(v), tickW: 34 });
+  }
+
+  function renderMacros() {
+    const s = db.settings.start, ks = Object.keys(db.macros).filter(k => !s || k >= s).sort(), el = $("cCal");
+    if (!ks.length) { $("macroSummary").innerHTML = ""; return empty(el, "No food data yet. Settings has the steps to pull it from MyFitnessPal."); }
+    // Average over finished days so a half-logged today doesn't drag it down
+    const done = ks.filter(k => k < today()).slice(-7), use = done.length ? done : ks.slice(-1);
+    const avg = k => use.reduce((t, d) => t + (+db.macros[d][k] || 0), 0) / use.length, i = n => Math.round(n).toLocaleString();
+    $("macroSummary").innerHTML = `<p class="muted" style="margin-bottom:8px">${done.length ? `Average of the last ${plural(use.length, "logged day")}` : "Today so far"}</p>
+      <div class="macros"><div><span>Calories</span><b>${i(avg("cal"))}</b></div><div><span>Protein</span><b>${i(avg("p"))} g</b></div><div><span>Carbs</span><b>${i(avg("c"))} g</b></div><div><span>Fat</span><b>${i(avg("f"))} g</b></div></div><p class="muted">Calories per logged day</p>`;
+    bars(el, ks.slice(-30).map(d => { const m = db.macros[d]; return { v: +m.cal || 0, x: fmt(d, { month: "numeric", day: "numeric" }),
+      tip: `<b>${i(m.cal)} calories</b>${long(d)}<br>${i(m.p)} g protein, ${i(m.c)} g carbs, ${i(m.f)} g fat` }; }), { label: "Calories per day", tickW: 46 });
+  }
+
+  let showAll = false;
+  function renderHistory() {
+    const s = db.settings.start, days = [...new Set([...Object.keys(db.weights), ...Object.keys(db.macros)])].sort().reverse(), el = $("history");
+    if (!days.length) return empty(el, "Your daily entries will be listed here.");
+    const ws = allWeights(), prev = {}; ws.forEach((p, i) => prev[p.d] = ws[i - 1]);
+    const n = x => x === undefined ? "–" : Math.round(x).toLocaleString();
+    el.innerHTML = `<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Weight</th><th>Change</th><th>Cal</th><th>Protein</th><th></th></tr></thead><tbody>` +
+      days.slice(0, showAll ? undefined : 14).map(d => { const w = db.weights[d], m = db.macros[d] || {}, pv = prev[d];
+        return `<tr class="${s && d < s ? "old" : ""}"><td>${d.slice(0, 4) === today().slice(0, 4) ? fmt(d) : long(d)}</td><td>${w === undefined ? "–" : r1(w)}</td><td>${w === undefined || !pv ? "–" : signed(pv.w - w)}</td><td>${n(m.cal)}</td><td>${m.p === undefined ? "–" : n(m.p)}</td><td><button data-edit="${d}" aria-label="Edit ${long(d)}">Edit</button></td></tr>`; }).join("") +
+      `</tbody></table></div>` + (days.length > 14 ? `<button id="more" style="margin-top:10px">${showAll ? "Show fewer" : `Show all ${days.length} days`}</button>` : "");
+  }
+
+  // ---------- render ----------
+  function fillWeigh() {
+    const d = $("wd").value || today(), ws = allWeights(), before = ws.filter(p => p.d <= d).pop() || ws[0];
+    $("w").value = db.weights[d] !== undefined ? r1(db.weights[d]) : before ? r1(before.w) : "";
+    $("weighTitle").textContent = d === today() ? "Today’s weight" : `Weight on ${long(d)}`;
+    $("saved").innerHTML = db.weights[d] !== undefined ? `Saved for this day. <button type="button" id="delW" style="background:none;min-height:0;padding:0;color:var(--text);text-decoration:underline;font-size:14px">Delete it</button>` : before ? `Last weigh-in: ${r1(before.w)} on ${fmt(before.d)}` : "";
+  }
+  let typing = false;
+  function render() {
+    const ps = current();
+    renderTiles(ps); chartWeight(ps); chartLoss(ps); renderMacros(); renderHistory();
+    document.querySelectorAll("#range button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view.range));
+    document.querySelectorAll("#period button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view.period));
+    if (!typing) fillWeigh();
+    if (document.activeElement !== $("goal")) $("goal").value = db.settings.goal || "";
+    $("startInfo").textContent = ps.length ? `Averages count from ${r1(ps[0].w)} lb on ${long(ps[0].d)}.` : db.settings.start ? `Averages will start with your first weigh-in on or after ${long(db.settings.start)}.` : "Averages will start with your first weigh-in.";
+    $("undoReset").hidden = !db.settings.start;
+    $("connected").hidden = !url; $("setupSync").hidden = !!url; $("syncUrl").parentNode.hidden = !!url; $("connect").hidden = !!url; $("copyUrl").hidden = !url;
+    $("syncInfo").textContent = url ? "Connected to your private Google Sheet. Weights and macros are stored there, not on the website." : "Right now entries live only in this browser. Connect a private Google Sheet to back them up, use other devices and pull in macros.";
+    status();
+  }
+
+  // ---------- events ----------
+  $("wd").value = today(); $("wd").max = today();
+  $("w").addEventListener("input", () => typing = true);
+  $("w").addEventListener("focus", e => setTimeout(() => e.target.select(), 0));
+  $("wd").addEventListener("change", () => { typing = false; if (!$("wd").value) $("wd").value = today(); fillWeigh(); });
+  const step = k => { const n = parse($("w").value); if (n > 0) { typing = true; $("w").value = r1(n + k); } };
+  $("minus").onclick = () => step(-.2); $("plus").onclick = () => step(.2);
+  $("weighForm").onsubmit = e => {
+    e.preventDefault(); const v = parse($("w").value), date = $("wd").value;
+    if (!(v >= 50 && v <= 900)) { $("saved").textContent = "Enter a weight in pounds, like 210.4."; return; }
+    if (!date || date > today()) { $("saved").textContent = "Pick today or an earlier date."; return; }
+    typing = false; $("w").blur(); commit({ op: "weight", date, value: Math.round(v * 10) / 10 });
+  };
+  document.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.id === "delW") { typing = false; commit({ op: "weight", date: $("wd").value, value: null }); }
+    if (t.id === "more") { showAll = !showAll; renderHistory(); }
+    if (t.dataset.edit) { const d = t.dataset.edit;
+      if (db.weights[d] === undefined) openMacros(d);
+      else { $("wd").value = d; typing = false; fillWeigh(); scrollTo({ top: 0, behavior: "smooth" }); } }
+    if ("close" in t.dataset) t.closest("dialog").close();
+    if (t.closest("#range")) { view.range = t.dataset.v; persist(); render(); }
+    if (t.closest("#period")) { view.period = t.dataset.v; persist(); render(); }
+  });
+  function fillMacros() { const m = db.macros[$("md").value] || {}; [["mCal", "cal"], ["mP", "p"], ["mC", "c"], ["mF", "f"]].forEach(([i, k]) => $(i).value = m[k] === undefined ? "" : m[k]); }
+  function openMacros(d) { $("md").value = d; $("md").max = today(); fillMacros(); $("dMacros").showModal(); }
+  $("openMacros").onclick = () => openMacros(today()); $("md").onchange = fillMacros;
+  $("macroForm").onsubmit = e => { e.preventDefault(); const g = i => Math.max(0, parse($(i).value) || 0), v = { cal: g("mCal"), p: g("mP"), c: g("mC"), f: g("mF") };
+    if (!$("md").value) return; $("dMacros").close(); commit({ op: "macros", date: $("md").value, value: v.cal || v.p || v.c || v.f ? v : null }); };
+
+  $("openSettings").onclick = () => { $("startDate").value = today(); $("dSettings").showModal(); };
+  $("goal").onchange = e => { const n = parse(e.target.value); commit({ op: "setting", key: "goal", value: n > 0 ? String(n) : null }); };
+  $("doReset").onclick = () => { if ($("startDate").value) commit({ op: "setting", key: "start", value: $("startDate").value }); };
+  $("undoReset").onclick = () => commit({ op: "setting", key: "start", value: null });
+  $("erase").onclick = () => { if (confirm("Erase every weight and macro entry" + (url ? ", here and in your Google Sheet" : "") + "? This can’t be undone.")) { typing = false; commit({ op: "clear" }); $("dSettings").close(); } };
+  async function copy(btn, text) { const old = btn.textContent; try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch (e) { prompt("Copy this:", text); } setTimeout(() => btn.textContent = old, 1500); }
+  $("copyScript").onclick = e => copy(e.currentTarget, $("gs").textContent);
+  $("copyUrl").onclick = e => copy(e.currentTarget, url);
+  $("shareLink").onclick = async e => { const b = e.currentTarget; if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ url: deviceLink() }); } catch (x) {} } else copy(b, deviceLink()); };
+  $("disconnect").onclick = () => { if (outbox.length && !confirm("Some changes haven’t synced yet and would stay only on this device. Disconnect?")) return; url = ""; outbox = []; persist(); markUrl(); render(); };
+  $("connect").onclick = async () => { $("connectMsg").textContent = "Connecting…"; $("connectMsg").textContent = (await connect($("syncUrl").value)) || "Connected."; };
+
+  let rw = innerWidth; addEventListener("resize", () => { if (innerWidth !== rw) { rw = innerWidth; render(); } });
+  let day = today();
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return;
+    if (today() !== day) { day = today(); $("wd").max = day; $("wd").value = day; typing = false; render(); } sync(); });
+  addEventListener("online", sync);
+
+  async function fromHash() {
+    const m = location.hash.match(/^#connect=(.+)$/); if (!m) return false;
+    let u = ""; try { u = decodeURIComponent(m[1]); } catch (e) {}
+    if (u === url) return false;
+    if (!URL_RE.test(u) || (url && !confirm("Switch this device to a different Google Sheet?"))) { markUrl(); return false; }
+    const err = await connect(u); if (err) $("status").textContent = err; return true;
+  }
+  addEventListener("hashchange", fromHash);
+  render(); fromHash().then(did => { if (!did) { markUrl(); sync(); } });
+})();
+</script>
+</body>
+</html>
