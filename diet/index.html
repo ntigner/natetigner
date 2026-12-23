@@ -379,7 +379,7 @@ function doGet() {
     const u = url, n = outbox.length;
     try {
       const st = await call(u, outbox.slice(0, n));
-      if (u === url) { outbox = outbox.slice(n); outbox.forEach(op => applyOp(st, op)); db = st; syncErr = ""; persist(); render(); }
+      if (u === url) { outbox = outbox.slice(n); outbox.forEach(op => applyOp(st, op)); const same = JSON.stringify(st) === JSON.stringify(db); db = st; syncErr = ""; persist(); if (!same) render(); }
     } catch (e) { syncErr = "x"; }
     busy = false; status();
     if (again) { again = false; sync(); }
@@ -387,7 +387,7 @@ function doGet() {
   function status() {
     $("status").textContent = !storageOk ? "This browser is blocking storage, so entries won’t be kept"
       : !url ? "Saved on this device only"
-      : busy ? "Syncing…"
+      : busy && outbox.length ? "Syncing…"
       : syncErr ? (outbox.length ? `Couldn’t sync. ${plural(outbox.length, "change")} waiting` : "Couldn’t sync. Showing saved data")
       : "Synced";
   }
@@ -603,6 +603,9 @@ function doGet() {
   document.addEventListener("visibilitychange", () => { if (document.hidden) return;
     if (today() !== day) { day = today(); $("wd").max = day; $("wd").value = day; typing = false; render(); } sync(); });
   addEventListener("online", sync);
+  // Pick up food sent by the iPhone Shortcut while the page is open
+  addEventListener("focus", () => { if (!busy) sync(); });
+  setInterval(() => { if (!document.hidden && !busy) sync(); }, 30000);
 
   async function fromHash() {
     const m = location.hash.match(/^#connect=(.+)$/); if (!m) return false;
