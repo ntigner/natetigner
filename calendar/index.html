@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f3f6f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Calendar">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Family Calendar</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f6f5; --card: #fff; --line: #cfd9d6; --text: #16302b; --muted: #566a65;
+    --go: #0f6b5c; --soft: #e1ece9; --bad: #a92a1c;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 18px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; min-height: 100dvh;
+    padding: max(18px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); }
+  h1 { font-size: 28px; line-height: 1.2; margin: 6px 0 18px; }
+  p { margin: 0; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { border: 0; cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+
+  .group { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+  .label { display: block; font-weight: 650; margin-bottom: 8px; padding: 0; }
+  .label small { font-weight: 400; font-size: 16px; color: var(--muted); }
+  .text { width: 100%; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 13px 14px; min-height: 54px; }
+  textarea.text { min-height: 84px; resize: none; display: block; field-sizing: content; }
+  .text::placeholder { color: #6f817d; opacity: 1; }
+
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; min-height: 50px; padding: 8px 15px; }
+  .chip[aria-pressed="true"] { background: var(--c, var(--go)); border-color: var(--c, var(--go)); color: #fff; font-weight: 650; }
+  #people { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  .grow > * { flex: 1 1 0; white-space: nowrap; padding-inline: 6px; }
+
+  /* Shows a friendly date or time, with the phone's own picker underneath the tap */
+  .pick { position: relative; display: flex; align-items: center; justify-content: space-between; margin-top: 8px;
+    background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; min-height: 54px; padding: 8px 14px; }
+  .pick span { color: var(--muted); }
+  .pick.set span { color: var(--text); font-weight: 650; font-size: 20px; }
+  .pick svg { flex: none; color: var(--go); }
+  .pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: pointer; }
+  .pick:focus-within { outline: 3px solid var(--go); outline-offset: 2px; }
+  .missing .text, .missing .pick { border-color: var(--bad); }
+
+  .hint { font-size: 16px; color: var(--muted); margin-top: 8px; }
+  .hint.bad { color: var(--bad); font-weight: 600; }
+  .link { background: none; color: var(--go); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 6px 0; font-size: 17px; }
+  .main { width: 100%; min-height: 60px; border-radius: 16px; background: var(--go); color: #fff; font-size: 20px; font-weight: 700; }
+  .main:disabled { opacity: .65; }
+  .second { width: 100%; min-height: 54px; border-radius: 16px; background: var(--soft); font-weight: 650; margin-top: 10px; }
+
+  .center { text-align: center; padding-top: 11vh; }
+  .center .mark { width: 84px; height: 84px; display: block; margin: 0 auto 18px; border-radius: 20px; }
+  .big { font-size: 24px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .when { font-size: 20px; margin: 6px 0 30px; }
+  #pin { text-align: center; font-size: 28px; letter-spacing: .25em; margin: 18px 0 12px; }
+</style>
+</head>
+<body>
+<main>
+
+  <form id="signin" class="center" hidden>
+    <img class="mark" src="icon-180.png" alt="">
+    <h1>Family Calendar</h1>
+    <label for="pin">Enter the family PIN. You only need to do this once.</label>
+    <input class="text" id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="20">
+    <button class="main" type="submit">Continue</button>
+    <p class="hint bad" id="pinMsg" role="alert"></p>
+  </form>
+
+  <form id="form" novalidate hidden>
+    <h1>Add to the calendar</h1>
+
+    <div class="group" id="gTitle">
+      <label class="label" for="title">What is it?</label>
+      <input class="text" id="title" type="text" maxlength="150" placeholder="Dentist, gym, party" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    </div>
+
+    <fieldset class="group">
+      <legend class="label">Who's it for? <small>Skip if it's everyone</small></legend>
+      <div class="row" id="people"></div>
+    </fieldset>
+
+    <fieldset class="group" id="gDate">
+      <legend class="label">What day?</legend>
+      <div class="row grow">
+        <button type="button" class="chip" id="today" aria-pressed="false">Today</button>
+        <button type="button" class="chip" id="tomorrow" aria-pressed="false">Tomorrow</button>
+      </div>
+      <div class="pick"><span>Pick a date</span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <input type="date" id="date" aria-label="Date"></div>
+      <p class="hint" id="dateHint" hidden></p>
+    </fieldset>
+
+    <fieldset class="group" id="gTime">
+      <legend class="label">What time?</legend>
+      <button type="button" class="chip" id="allDay" aria-pressed="false">All day</button>
+      <div id="timed">
+        <div class="pick"><span>Pick a time</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <input type="time" id="time" aria-label="Start time"></div>
+        <p class="hint" id="timeHint" hidden></p>
+      </div>
+      <div id="days" hidden>
+        <button type="button" class="link" id="moreDays">More than one day?</button>
+        <div class="pick" id="lastPick" hidden><span>Pick the last day</span>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          <input type="date" id="last" aria-label="Last day"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="group" id="gLong">
+      <legend class="label">How long?</legend>
+      <div class="row grow" id="lengths">
+        <button type="button" class="chip" data-min="30">30 min</button>
+        <button type="button" class="chip" data-min="60">1 hr</button>
+        <button type="button" class="chip" data-min="120">2 hr</button>
+        <button type="button" class="chip" data-min="180">3 hr</button>
+      </div>
+    </fieldset>
+
+    <div class="group">
+      <label class="label" for="desc">Notes <small>Optional</small></label>
+      <textarea class="text" id="desc" maxlength="3000" placeholder="Address, what to bring"></textarea>
+    </div>
+
+    <button class="main" id="add" type="submit">Add to calendar</button>
+    <p class="hint bad" id="msg" role="alert"></p>
+  </form>
+
+  <section id="done" class="center" hidden>
+    <svg class="mark" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="42" fill="#0f6b5c"/><path d="M25 43l12 12 23-25" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1 id="doneHead" tabindex="-1">Added</h1>
+    <p class="big" id="doneTitle"></p>
+    <p class="when" id="doneWhen"></p>
+    <button class="main" type="button" id="another">Add another</button>
+    <button class="second" type="button" id="undo">Undo</button>
+    <p class="hint bad" id="undoMsg" role="alert"></p>
+  </section>
+
+</main>
+<script>
+(() => {
+  "use strict";
+  // Address of the Google Apps Script. It does nothing without the PIN, which is not stored here.
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwDZIb0AqV08Oa5v862JPgX2qA5n99gd9Uy_3uptmIPFyEVeb0kEGHSGESgPxrMNyxHzQ/exec";
+  const KEY = "family-calendar";
+  const $ = id => document.getElementById(id);
+
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  let who = new Set(), allDay = false, minutes = 60;
+  let lastSent = "", requestId = "", addedId = "";
+
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dayFrom = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+  const niceDate = s => {
+    const d = new Date(s + "T12:00:00");
+    const o = { weekday: "long", month: "long", day: "numeric" };
+    if (d.getFullYear() !== new Date().getFullYear()) { o.year = "numeric"; o.weekday = o.month = "short"; }
+    return d.toLocaleDateString("en-US", o);
+  };
+  const niceTime = t => new Date("2000-01-01T" + t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+  async function call(body) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 30000);
+    try {
+      // Sent as plain text because Apps Script can't answer a browser's preflight check
+      const r = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(body), signal: stop.signal });
+      return await r.json();
+    } catch {
+      return { ok: false, code: "network" };
+    } finally { clearTimeout(timer); }
+  }
+
+  function show(id) {
+    for (const s of ["signin", "form", "done"]) $(s).hidden = s !== id;
+    scrollTo(0, 0);
+  }
+
+  function signOut(message) {
+    saved = null;
+    try { localStorage.removeItem(KEY); } catch {}
+    $("pinMsg").textContent = message || "";
+    show("signin");
+  }
+
+  // ---- PIN ----
+  $("signin").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = e.target.querySelector("button"), pin = $("pin").value.trim();
+    if (!pin) return $("pin").focus();
+    btn.disabled = true; btn.textContent = "Checking…"; $("pinMsg").textContent = "";
+    const r = await call({ action: "login", pin });
+    btn.disabled = false; btn.textContent = "Continue";
+    if (!r.ok) {
+      $("pinMsg").textContent = r.message || "Couldn't connect. Check your signal and try again.";
+      if (r.code === "pin") { $("pin").value = ""; $("pin").focus(); }
+      return;
+    }
+    $("pin").value = "";
+    saved = { token: r.token, people: r.people };
+    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {}
+    drawPeople(); draw(); show("form");
+  });
+
+  // ---- Form ----
+  function drawPeople() {
+    $("people").replaceChildren(...saved.people.map(p => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = p.name;
+      b.style.setProperty("--c", p.color);
+      b.setAttribute("aria-pressed", who.has(p.name));
+      b.addEventListener("click", () => {
+        who.has(p.name) ? who.delete(p.name) : who.add(p.name);
+        b.setAttribute("aria-pressed", who.has(p.name));
+      });
+      return b;
+    }));
+  }
+
+  function setPick(input, text, empty) {
+    const box = input.parentElement;
+    box.classList.toggle("set", !!input.value);
+    box.querySelector("span").textContent = input.value ? text(input.value) : empty;
+  }
+
+  function draw() {
+    const date = $("date").value, time = $("time").value;
+    setPick($("date"), niceDate, "Pick a date");
+    setPick($("time"), niceTime, "Pick a time");
+    setPick($("last"), v => "Through " + niceDate(v), "Pick the last day");
+    $("last").min = date;
+    $("today").setAttribute("aria-pressed", date === dayFrom(0));
+    $("tomorrow").setAttribute("aria-pressed", date === dayFrom(1));
+    $("allDay").setAttribute("aria-pressed", allDay);
+    $("timed").hidden = $("gLong").hidden = allDay;
+    $("days").hidden = !allDay;
+    for (const b of $("lengths").children) b.setAttribute("aria-pressed", +b.dataset.min === minutes);
+    const past = date && date < dayFrom(0);
+    $("dateHint").hidden = !past;
+    $("dateHint").textContent = "That day has already passed.";
+    const early = time && time < "05:00";
+    $("timeHint").hidden = !early;
+    $("timeHint").textContent = "That's the middle of the night. Did you mean PM?";
+    if (date) $("gDate").classList.remove("missing");
+    if (time || allDay) $("gTime").classList.remove("missing");
+  }
+
+  $("today").addEventListener("click", () => { $("date").value = dayFrom(0); draw(); });
+  $("tomorrow").addEventListener("click", () => { $("date").value = dayFrom(1); draw(); });
+  $("allDay").addEventListener("click", () => { allDay = !allDay; draw(); });
+  $("moreDays").addEventListener("click", () => {
+    const opening = $("lastPick").hidden;
+    $("lastPick").hidden = !opening;
+    $("moreDays").textContent = opening ? "Just one day" : "More than one day?";
+    if (!opening) $("last").value = "";
+    draw();
+  });
+  $("lengths").addEventListener("click", e => { if (e.target.dataset.min) { minutes = +e.target.dataset.min; draw(); } });
+  for (const t of ["input", "click"]) $("form").addEventListener(t, e => { if (!e.target.closest("#add")) $("msg").textContent = ""; });
+  $("title").addEventListener("input", () => $("gTitle").classList.remove("missing"));
+  $("title").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+  for (const id of ["date", "time", "last"]) {
+    $(id).addEventListener("input", draw);
+    $(id).addEventListener("change", draw);
+    $(id).addEventListener("click", e => { try { e.target.showPicker(); } catch {} });
+  }
+
+  // Puts the chosen names in front of the title, which the wall calendar colors by name
+  function fullTitle() {
+    const title = $("title").value.trim();
+    const names = saved.people.map(p => p.name)
+      .filter(n => who.has(n) && !new RegExp("\\b" + n + "\\b", "i").test(title));
+    if (!names.length) return title;
+    const list = names.length < 3 ? names.join(" and ") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+    return list + " " + title;
+  }
+
+  $("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const date = $("date").value, time = $("time").value;
+    const last = allDay && $("last").value > date ? $("last").value : "";
+    const gaps = [
+      [!$("title").value.trim(), "gTitle", "Say what it is."],
+      [!date, "gDate", "Pick a day."],
+      [!allDay && !time, "gTime", "Pick a time, or tap All day."]
+    ].filter(g => g[0]);
+    $("msg").textContent = ""; $("msg").classList.add("bad");
+    if (gaps.length) {
+      gaps.forEach(g => $(g[1]).classList.add("missing"));
+      $("msg").textContent = gaps.map(g => g[2]).join(" ");
+      $(gaps[0][1]).scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
+    const event = { title: fullTitle(), description: $("desc").value.trim(), date, allDay };
+    if (allDay) event.lastDate = last; else { event.time = time; event.minutes = minutes; }
+    const same = JSON.stringify(event);
+    if (same !== lastSent) {
+      lastSent = same;
+      requestId = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+    }
+    $("add").disabled = true; $("add").textContent = "Adding…";
+    const r = await call({ action: "add", token: saved.token, requestId, ...event });
+    $("add").disabled = false; $("add").textContent = "Add to calendar";
+    if (r.code === "auth") return signOut("The PIN has changed. Enter the new one and your event will still be here.");
+    if (!r.ok) {
+      $("msg").textContent = r.code === "network"
+        ? "Couldn't reach the calendar. Tap Add again. It won't be added twice."
+        : r.message;
+      return;
+    }
+    addedId = r.id;
+    $("doneHead").textContent = "Added";
+    $("doneTitle").textContent = event.title;
+    $("doneWhen").textContent = allDay
+      ? niceDate(date) + (last ? " through " + niceDate(last) : "") + ", all day"
+      : niceDate(date) + " at " + niceTime(time);
+    $("undo").hidden = false; $("undoMsg").textContent = "";
+    show("done"); $("doneHead").focus({ preventScroll: true });
+  });
+
+  function reset() {
+    $("form").reset(); who.clear(); allDay = false; minutes = 60; lastSent = "";
+    $("lastPick").hidden = true; $("moreDays").textContent = "More than one day?"; $("msg").textContent = "";
+    drawPeople(); draw();
+  }
+
+  $("another").addEventListener("click", () => { reset(); show("form"); });
+  $("undo").addEventListener("click", async () => {
+    $("undo").disabled = $("another").disabled = true; $("undo").textContent = "Removing…"; $("undoMsg").textContent = "";
+    const r = await call({ action: "undo", token: saved.token, id: addedId });
+    $("undo").disabled = $("another").disabled = false; $("undo").textContent = "Undo";
+    if (r.code === "auth") return signOut("The PIN has changed. Enter the new one.");
+    if (!r.ok) { $("undoMsg").textContent = r.message || "Couldn't remove it. Check your signal and try again."; return; }
+    // Back to the form with everything still filled in, so a mistake is quick to fix
+    lastSent = ""; show("form");
+    $("msg").classList.remove("bad");
+    $("msg").textContent = "Removed. Fix it and add it again, or just close this.";
+  });
+
+  if (saved && saved.token && Array.isArray(saved.people)) { drawPeople(); draw(); show("form"); }
+  else show("signin");
+})();
+</script>
+</body>
+</html>
